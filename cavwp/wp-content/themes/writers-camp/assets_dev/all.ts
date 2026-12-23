@@ -13,6 +13,18 @@ Alpine.data('bonfire', function () {
       playing: false,
       bookmark: Alpine.$persist(null),
       midPoint: 160,
+      videos: {
+         page: 0,
+         totalPages: 10,
+         all: [],
+         cat: '',
+         categories: [],
+         current: false,
+         playlist: [],
+         filtered: [],
+         paged: [],
+         searchTerm: '',
+      },
 
       init() {
          const Url = new URL(location.href)
@@ -26,6 +38,10 @@ Alpine.data('bonfire', function () {
                this.checkUser()
             }
          })
+
+         if (document.body.classList.contains('page-videos')) {
+            this.loadVideoGallery()
+         }
 
          if (Url.searchParams.get('action')) {
             if (document.body.classList.contains('logged-in')) {
@@ -81,7 +97,7 @@ Alpine.data('bonfire', function () {
          }
 
          const allBlocks = document.querySelectorAll(
-            '#content > *'
+            '#content > *',
          ) as NodeListOf<HTMLElement>
 
          if (
@@ -101,7 +117,7 @@ Alpine.data('bonfire', function () {
 
          let rawInitialLetters = firstParagraph.slice(
             0,
-            firstParagraph.indexOf(' ', spaceBreak)
+            firstParagraph.indexOf(' ', spaceBreak),
          )
 
          // if (rawInitialLetters.length > 2 + spaceBreak) {
@@ -113,10 +129,110 @@ Alpine.data('bonfire', function () {
 
          allBlocks[0].innerHTML = allBlocks[0].innerHTML.replace(
             rawInitialLetters,
-            initialLetter
+            initialLetter,
          )
 
          allBlocks[0].classList.add('p-with-initial-letter')
+      },
+
+      async loadVideoGallery() {
+         const perPage = 12
+         const { data } = await this.$rest.get(`${moon.apiUrl}/videos`)
+
+         this.videos.all = data
+
+         const updateVideos = (term = '', tag = '') => {
+            if ('Assuntos' === tag) {
+               tag = ''
+            }
+
+            this.$do('scroll', '#search-videos')
+
+            this.videos.filtered = this.videos.all
+
+            if (term.length > 2 || tag.length > 0) {
+               //@ts-expect-error
+               term = this.$normalize(term)
+
+               this.videos.filtered = this.videos.all.filter((video) => {
+                  const hasTag =
+                     tag.length && video.Tags.length
+                        ? video.Tags.includes(tag)
+                        : true
+
+                  //@ts-expect-error
+                  const title = this.$normalize(video.VideoTitle)
+                  if (title.includes(term)) {
+                     return title.includes(term) && hasTag
+                  }
+
+                  //@ts-expect-error
+                  const tags = this.$normalize(video.Tags.join(' '))
+                  if (tags.includes(term)) {
+                     return tags.includes(term) && hasTag
+                  }
+
+                  return false && hasTag
+               })
+            }
+
+            this.videos.totalPages = Math.ceil(this.videos.filtered.length / perPage)
+
+            this.videos.paged = this.videos.filtered.slice(
+               this.videos.page * perPage,
+               this.videos.page * perPage + perPage,
+            )
+         }
+
+         const updateCategories = (videos) => {
+            this.videos.categories = []
+            this.videos.categories.push('Assuntos')
+
+            videos.map((video) => {
+               video.Tags.map((tag) => {
+                  if (!this.videos.categories.includes(tag) && tag.length) {
+                     this.videos.categories.push(tag)
+                  }
+               })
+            })
+
+            this.videos.categories.sort()
+         }
+
+         updateVideos()
+         this.$watch('videos.searchTerm', (term) => {
+            this.videos.page = 0
+            updateVideos(term, this.videos.cat)
+         })
+
+         this.$watch('videos.page', () => {
+            updateVideos(this.videos.searchTerm, this.videos.cat)
+         })
+
+         this.$watch('videos.cat', (cat) => {
+            this.videos.page = 0
+            updateVideos(this.videos.searchTerm, cat)
+         })
+
+         updateCategories(this.videos.filtered)
+         this.$watch('videos.filtered', (videos) => {
+            updateCategories(videos)
+         })
+
+         this.$watch('videos.current', (current) => {
+            if (!current.VideoPlaylist) {
+               this.videos.playlist = []
+               return
+            }
+
+            this.videos.playlist = this.videos.all.filter(
+               (video) => video.VideoPlaylist === current.VideoPlaylist,
+            )
+
+            this.videos.playlist.sort(
+               (a, b) => a.VideoPlaylistOrder - b.VideoPlaylistOrder,
+            )
+         })
       },
 
       enableBookmark() {
@@ -164,7 +280,7 @@ Alpine.data('bonfire', function () {
          document
             .querySelectorAll('#content > *')
             .forEach((singleBlock) =>
-               singleBlock.classList.remove('actual-bookmark')
+               singleBlock.classList.remove('actual-bookmark'),
             )
 
          this.bookmark = { url: '', block: '' }
@@ -209,7 +325,7 @@ Alpine.data('bonfire', function () {
 
       async getRandom(query: string) {
          const { data } = await this.$rest.get(
-            'https://ctrl.altvers.net/api/random/v1/' + query
+            'https://ctrl.altvers.net/api/random/v1/' + query,
          )
          const sorted = data[Math.floor(Math.random() * data.length)]
 
@@ -219,7 +335,7 @@ Alpine.data('bonfire', function () {
       async getYoutube(videoID: string) {
          const link = `https://www.youtube.com/watch?v=${videoID}`
          const { data } = await this.$rest.get(
-            `https://youtube.com/oembed?url=${link}&format=json`
+            `https://youtube.com/oembed?url=${link}&format=json`,
          )
 
          let { title } = data

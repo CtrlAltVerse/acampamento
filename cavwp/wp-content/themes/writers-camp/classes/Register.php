@@ -52,7 +52,7 @@ class Register
       ]);
 
       wp_localize_script('all', 'moon', [
-         'apiUrl' => rest_url('wrs-camp/v1'),
+         'apiUrl' => rest_url('camp/v1'),
          'nonce'  => wp_create_nonce('wp_rest'),
       ]);
    }

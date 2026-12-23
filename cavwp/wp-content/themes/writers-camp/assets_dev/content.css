@@ -25,8 +25,7 @@
       content: '\eef6';
    }
 
-   a[href^='https://acampamento']::after
-   {
+   a[href^='https://acampamento']::after {
       content: '\eeaf';
    }
 
@@ -51,7 +50,7 @@
    }
 
    li p {
-      @apply inline-block;
+      @apply inline;
    }
 
    > *.is-empty::before {
@@ -158,6 +157,10 @@
    .has-text-align-center {
       @apply text-center;
    }
+}
+
+.page-videos .content {
+   @apply max-w-full;
 }
 
 .fullscreen-image .title-effect,

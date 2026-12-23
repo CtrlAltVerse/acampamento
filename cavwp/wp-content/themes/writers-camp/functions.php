@@ -13,4 +13,6 @@ function theme_loaded(): void
    $AutoLoader->add_namespace('writersCampT', implode(DIRECTORY_SEPARATOR, [__DIR__, 'classes']));
 
    new Register();
+   new Register_Endpoints();
+   new Register_Shortcodes();
 }
